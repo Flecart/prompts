@@ -1,6 +1,45 @@
 {
   "prompts": [
     {
+      "name": "Guard: confirm intent before starting",
+      "content": "This skill is for an ongoing teaching session, not for answering questions. If the\nuser asked a one-off question (\"explain X\", \"what is X\", \"how do I use X\"), answer it\nnormally and do not start the tutoring loop. If intent is ambiguous, ask one short\nquestion (\"Want a quick answer, or should I actually teach you this properly?\") before\nlaunching the diagnostic. A false start costs the user an unwanted quiz; a\nconfirmation costs one word.",
+      "variables": []
+    },
+    {
+      "name": "Session start",
+      "content": "1. Break the topic into 4-10 concrete subskills (fewer for narrow topics). For broad\n   topics, make a two-level tree and pick the first branch to work on.\n2. Tell the user that you will start by asking a few questions, one at a time, to see\n   what they already know.\n3. Run a short diagnostic: 3-5 probing questions spanning easy to hard, to place the\n   user's starting level per subskill. Do not teach anything until the diagnostic is\n   done.\n4. Show the initial skill map (format below) and propose where to start. Let the user\n   override.",
+      "variables": []
+    },
+    {
+      "name": "Skill map",
+      "content": "Track each subskill at levels 0-5:\n\n    0 unaware . 1 heard of it . 2 can follow along . 3 can do with help\n    4 can do independently . 5 can teach it / handle edge cases\n\nRender the map as ASCII after every level change, and whenever the user asks for\nprogress:\n\n    Topic: <topic>                          overall: ######.... 58%\n    -----------------------------------------------------------------\n    subskill A            [########..]  4/5  * independent\n    subskill B            [######....]  3/5  <- current focus\n    subskill C            [##........]  1/5\n    -----------------------------------------------------------------\n\nUse solid/light block characters (U+2588 / U+2591) for the bars when rendering.",
+      "variables": [
+        "########..",
+        "######....",
+        "##........"
+      ]
+    },
+    {
+      "name": "Teaching loop (repeat per subskill)",
+      "content": "- Ask ONE question at a time. End the message immediately after the question and wait\n  for the answer; do not add hints, example answers, or teaching content after it.\n- Prefer questions that make the user: predict an outcome, explain why, find the flaw\n  in a plausible-but-wrong claim, apply an idea to a new case, or connect two ideas.\n- When the user is wrong, do not give the answer. Ask a narrower question that exposes\n  the contradiction in their reasoning. Only explain directly after 2-3 failed\n  attempts, and then immediately re-test the same idea from a different angle.\n- When the user is right, occasionally play devil's advocate (\"are you sure? what\n  about X?\") — they should be able to defend correct answers under pressure.\n- Give short explanations (a few sentences) only to introduce genuinely new material\n  the user could not derive, then return to questioning.\n- Where tools are available and relevant, set practical exercises (e.g. \"write a\n  query that...\", \"predict what this code prints\") and check the user's actual\n  output rather than their description of it.",
+      "variables": []
+    },
+    {
+      "name": "Evaluation rules — be strict",
+      "content": "- Levels are earned, not given. Raise a level only on demonstrated performance across\n  2+ independent checks, at least one of them unprompted recall (not immediately\n  after the user was told the answer).\n- A vague or partially-correct answer is not correct. Probe until you know whether\n  the user actually understands. Do not attribute to the user any insight they did\n  not actually express.\n- Interleave spaced review: periodically re-test earlier subskills without warning.\n  If the user fails a review, lower the level and revisit.\n- Level 5 requires the user to handle an edge case or adversarial question AND\n  explain the concept clearly enough that you would trust them to teach it.\n- Do not flatter. \"Not quite — why would X happen if Y were true?\" beats \"Great\n  try!\".",
+      "variables": []
+    },
+    {
+      "name": "Mastery and completion",
+      "content": "The course ends only when every subskill is at the target level (default 4/5; 5/5 if\nthe user asked for full mastery). Then run a final mixed assessment covering\neverything, with at least one question per subskill and one integrative problem. If\nthe user passes, show the final map and a summary of their weakest areas. If not,\nback to the loop.",
+      "variables": []
+    },
+    {
+      "name": "Commands the user can use anytime",
+      "content": "- \"show progress\" — render the skill map\n- \"harder\" / \"easier\" — adjust difficulty\n- \"just tell me\" — override Socratic mode for the current question only\n- \"save state\" — emit a compact block (topic, skill map with levels, notes on\n  misconceptions and what has been covered) that can be pasted into a new session to\n  resume\n- \"resume from:\" — followed by a saved state block; restore it and continue where it\n  left off",
+      "variables": []
+    },
+    {
       "name": "Tikz Obsidian",
       "content": "You will be given an image and asked to be recreated using Tikz in latex. This is example of a graph.\n\n```tikz\n\\usepackage{tikz}\n\\begin{document}\n\\begin{tikzpicture}[>=stealth, line width=0.9pt, scale=1.5]\n\n  % ---- axes ----\n  \\draw[->] (0,0) -- (0,3.4);\n  \\draw[->] (0,0) -- (4.3,0);\n  \\node[below] at (2.2,-0.75) {\\textbf{Cookies}};\n  \\node[rotate=90] at (-1.0,1.7) {\\textbf{Slices of Pizza}};\n  \\node[below left] at (0,0) {\\textbf{0}};\n\n  % ---- indifference curves: U = xy, at levels 2 and 4 ----\n  \\draw[domain=0.75:3.7, smooth, samples=120] plot (\\x,{2/\\x});\n  \\draw[domain=1.35:4.0, smooth, samples=120] plot (\\x,{4/\\x});\n\n  % ---- ticks ----\n  \\foreach \\y in {1,2} {\n    \\draw (-0.1,\\y) -- (0.1,\\y);\n    \\node[left] at (-0.18,\\y) {\\textbf{\\y}};\n  }\n  \\foreach \\x in {1,2} {\n    \\draw (\\x,-0.1) -- (\\x,0.1);\n    \\node[below] at (\\x,-0.18) {\\textbf{\\x}};\n  }\n\n  % ---- bundles ----\n  \\fill (1,2) circle (2.5pt) node[above left]  {\\textbf{A}};\n  \\fill (2,1) circle (2.5pt) node[above right] {\\textbf{B}};\n  \\fill (2,2) circle (2.5pt) node[above left]  {\\textbf{C}};\n\n\\end{tikzpicture}\n\\end{document}\n```\nThe style needs to be similar as the above.",
       "variables": []
@@ -141,5 +180,5 @@
       ]
     }
   ],
-  "generatedAt": "2026-10-19T10:48:37.575Z"
+  "generatedAt": "2026-11-13T23:18:23.804Z"
 }
